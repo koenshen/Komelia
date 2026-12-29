@@ -1,6 +1,22 @@
 # Komelia - Komga media client
 
-### Downloads:
+## 下载与构建定制版
+
+在 [Build APK and MSI](https://github.com/koenshen/Komelia/actions/workflows/build.yml) 选择 `Run workflow` 和 `main`，或推送与构建版本完全一致的数字标签（例如 `0.20.10001`）。工作流用同一个提交并行构建两端。进入成功的运行记录，在 **Artifacts** 分别下载 Android 和 Windows 压缩包并解压。
+
+| 设备 | 安装包示例 | 安装说明 |
+| --- | --- | --- |
+| Android 平板或手机 | `Komelia-0.20.10001-Android.apk` | 支持 arm64-v8a、armeabi-v7a 和 x86_64。包名为 `io.github.koenshen.komelia`。首次安装需要重新登录，后续使用同一签名升级。 |
+| Windows x64 | `Komelia-0.20.10001-Windows-x64.msi` | 退出 Komelia，再运行安装程序。沿用原安装标识和本机数据目录。安装后从开始菜单启动，无需使用预览脚本。 |
+
+应用从 [本仓库的 Releases](https://github.com/koenshen/Komelia/releases) 检查正式更新。发布时请将两个安装包放在同一个版本下，每种格式各一个。仅上传到 Actions 或保留为草稿的构建不会触发应用内更新。
+
+### 构建依赖与签名
+
+- 工作流从源码编译 Kotlin 客户端，原生库和两份 EPUB 阅读器页面取自匹配版本的上游 APK、MSI。提取前会核对 SHA-256。升级上游时，请先确认资源兼容，再更新 [校验值](.github/scripts/prepare-runtime.py)。修改原生代码或 EPUB 阅读器后，需要改用下方的源码构建流程重新生成这些资源。
+- Android 签名步骤使用仓库 Actions Secrets 中的 `KOMELIA_KEYSTORE`（Base64 编码的 PKCS#12 密钥库，别名 `komelia`）和 `KOMELIA_STORE_PASSWORD`（密钥库与私钥使用相同密码）。请妥善备份签名材料，切勿提交到仓库。Windows MSI 未配置代码签名。
+
+### Upstream downloads
 
 - Latest prebuilt release is available at https://github.com/Snd-R/Komelia/releases
 - Google Play Store https://play.google.com/store/apps/details?id=io.github.snd_r.komelia
