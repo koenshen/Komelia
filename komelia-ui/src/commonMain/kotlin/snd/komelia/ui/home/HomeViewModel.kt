@@ -19,6 +19,8 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import snd.komelia.AppNotifications
 import snd.komelia.homefilters.BooksHomeScreenFilter
 import snd.komelia.homefilters.HomeScreenFilter
@@ -56,6 +58,7 @@ class HomeViewModel(
 
     private val reloadEventsEnabled = MutableStateFlow(true)
     private val reloadJobsFlow = MutableSharedFlow<Unit>(1, 0, DROP_OLDEST)
+    private val loadMutex = Mutex()
 
     val currentFilters = MutableStateFlow(emptyList<HomeFilterData>())
     val activeFilterNumber = MutableStateFlow(0)
@@ -77,7 +80,7 @@ class HomeViewModel(
         screenModelScope.launch { load() }
     }
 
-    private suspend fun load() {
+    private suspend fun load() = loadMutex.withLock {
         appNotifications.runCatchingToNotifications {
             mutableState.value = LoadState.Loading
 
@@ -88,6 +91,39 @@ class HomeViewModel(
 
             mutableState.value = LoadState.Success(Unit)
         }.onFailure { mutableState.value = LoadState.Error(it) }
+    }
+
+    fun onSeriesPageChange(filter: SeriesHomeScreenFilter.CustomFilter, page: Int) {
+        appNotifications.runCatchingToNotifications(screenModelScope) {
+            loadMutex.withLock {
+                val groups = currentFilters.value
+                val index = groups.indexOfFirst { it.filter == filter }
+                if (index < 0) return@withLock
+
+                val updated = fetchSeriesPage(filter, page)
+                currentFilters.value = groups.toMutableList().apply { this[index] = updated }
+            }
+        }
+    }
+
+    private suspend fun fetchSeriesPage(filter: SeriesHomeScreenFilter.CustomFilter, page: Int): SeriesFilterData {
+        val search = KomgaSeriesSearch(filter.filter, filter.textSearch)
+        val request = filter.pageRequest ?: KomgaPageRequest()
+        val size = request.size?.takeIf { it > 0 } ?: 20
+        suspend fun fetch(pageNumber: Int) = seriesApi.getSeriesList(
+            search = search,
+            pageRequest = request.copy(pageIndex = pageNumber - 1, size = size)
+        )
+
+        var result = fetch(page)
+        // A deletion can remove the last page while the user is browsing it.
+        if (result.totalPages in 1 until page) result = fetch(result.totalPages)
+        return SeriesFilterData(
+            series = result.content,
+            filter = filter,
+            currentPage = if (result.totalPages == 0) 1 else result.number + 1,
+            totalPages = result.totalPages
+        )
     }
 
     private suspend fun fetchFilterData(filter: HomeScreenFilter): HomeFilterData? {
@@ -107,12 +143,8 @@ class HomeViewModel(
             }
 
             is SeriesHomeScreenFilter.CustomFilter -> {
-                val series = seriesApi.getSeriesList(
-                    search = KomgaSeriesSearch(filter.filter, filter.textSearch),
-                    pageRequest = filter.pageRequest
-                ).content
-
-                SeriesFilterData(series = series, filter = filter)
+                val previous = currentFilters.value.firstOrNull { it.filter == filter } as? SeriesFilterData
+                fetchSeriesPage(filter, previous?.currentPage ?: 1)
             }
 
             is SeriesHomeScreenFilter.RecentlyAdded -> {

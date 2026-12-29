@@ -23,7 +23,7 @@ open class EqualityOpState<T>(
     init {
         val (op, value) = when (initial) {
             is Is -> Op.Equals to initial.value
-            is IsNot -> Op.Equals to initial.value
+            is IsNot -> Op.NotEquals to initial.value
             null -> Op.Equals to null
         }
         this.operator = MutableStateFlow(op)

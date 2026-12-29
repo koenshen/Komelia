@@ -63,6 +63,7 @@ class HomeScreen(private val libraryId: KomgaLibraryId? = null) : ReloadableScre
                         filters = vm.currentFilters.collectAsState().value,
                         activeFilterNumber = vm.activeFilterNumber.collectAsState().value,
                         onFilterChange = vm::onFilterChange,
+                        onSeriesPageChange = vm::onSeriesPageChange,
                         onEditStart = { navigator.replaceAll(FilterEditScreen(vm.currentFilters.value)) },
 
                         cardWidth = vm.cardWidth.collectAsState().value,

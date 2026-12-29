@@ -61,7 +61,6 @@ class LibrarySeriesTabState(
         private set
 
     val filterState: SeriesFilterState = SeriesFilterState(
-        defaultSort = SeriesSort.TITLE_ASC,
         library = library,
         referentialApi = referentialApi,
         appNotifications = notifications,

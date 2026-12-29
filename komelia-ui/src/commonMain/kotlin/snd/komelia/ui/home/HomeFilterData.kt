@@ -13,6 +13,8 @@ sealed interface HomeFilterData {
 data class SeriesFilterData(
     val series: List<KomeliaSeries>,
     override val filter: SeriesHomeScreenFilter,
+    val currentPage: Int = 1,
+    val totalPages: Int = 1,
 ) : HomeFilterData
 
 data class BookFilterData(

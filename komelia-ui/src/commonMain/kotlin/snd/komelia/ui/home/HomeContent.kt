@@ -44,11 +44,13 @@ import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.Res
 import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.home_filter_all
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import snd.komelia.homefilters.SeriesHomeScreenFilter
 import snd.komelia.komga.api.model.KomeliaBook
 import snd.komelia.komga.api.model.KomeliaSeries
 import snd.komelia.ui.LocalPlatform
 import snd.komelia.ui.common.cards.BookImageCard
 import snd.komelia.ui.common.cards.SeriesImageCard
+import snd.komelia.ui.common.components.Pagination
 import snd.komelia.ui.common.menus.BookMenuActions
 import snd.komelia.ui.common.menus.SeriesMenuActions
 import snd.komelia.ui.platform.PlatformType
@@ -60,6 +62,7 @@ fun HomeContent(
 
     activeFilterNumber: Int,
     onFilterChange: (Int) -> Unit,
+    onSeriesPageChange: (SeriesHomeScreenFilter.CustomFilter, Int) -> Unit,
 
     cardWidth: Dp,
     onSeriesClick: (KomeliaSeries) -> Unit,
@@ -83,6 +86,7 @@ fun HomeContent(
         DisplayContent(
             filters = filters,
             activeFilterNumber = activeFilterNumber,
+            onSeriesPageChange = onSeriesPageChange,
 
             gridState = gridState,
             cardWidth = cardWidth,
@@ -202,6 +206,7 @@ private fun Toolbar(
 private fun DisplayContent(
     filters: List<HomeFilterData>,
     activeFilterNumber: Int,
+    onSeriesPageChange: (SeriesHomeScreenFilter.CustomFilter, Int) -> Unit,
     gridState: LazyGridState,
     cardWidth: Dp,
     onSeriesClick: (KomeliaSeries) -> Unit,
@@ -210,6 +215,7 @@ private fun DisplayContent(
     onBookClick: (KomeliaBook) -> Unit,
     onBookReadClick: (KomeliaBook, Boolean) -> Unit,
 ) {
+    val coroutineScope = rememberCoroutineScope()
     LazyVerticalGrid(
         modifier = Modifier.padding(horizontal = 20.dp),
         state = gridState,
@@ -218,8 +224,10 @@ private fun DisplayContent(
         verticalArrangement = Arrangement.spacedBy(15.dp),
         contentPadding = PaddingValues(bottom = 50.dp)
     ) {
+        var nextGroupIndex = 0
         for (data in filters) {
             if (activeFilterNumber == 0 || data.filter.order == activeFilterNumber) {
+                val groupStart = nextGroupIndex
                 when (data) {
                     is BookFilterData -> BookFilterEntry(
                         label = data.filter.label,
@@ -236,6 +244,26 @@ private fun DisplayContent(
                         seriesMenuActions = seriesMenuActions,
                     )
 
+                }
+                val cardCount = when (data) {
+                    is BookFilterData -> data.books.size
+                    is SeriesFilterData -> data.series.size
+                }
+                if (cardCount > 0) nextGroupIndex += 1 + cardCount // Header and cards
+
+                val filter = data.filter
+                if (data is SeriesFilterData && filter is SeriesHomeScreenFilter.CustomFilter && data.totalPages > 1) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Pagination(
+                            totalPages = data.totalPages,
+                            currentPage = data.currentPage,
+                            onPageChange = { page ->
+                                onSeriesPageChange(filter, page)
+                                coroutineScope.launch { gridState.scrollToItem(groupStart) }
+                            }
+                        )
+                    }
+                    nextGroupIndex++
                 }
             }
         }

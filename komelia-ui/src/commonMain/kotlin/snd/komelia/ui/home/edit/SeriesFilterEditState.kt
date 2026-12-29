@@ -306,16 +306,11 @@ class SeriesCustomFilterState(
     }
 
     private fun toSeriesSort(sort: KomgaSort): SeriesSort {
-        if (sort !is KomgaSort.KomgaBooksSort) return SeriesSort.Unsorted
-        val komgaSort = sort.orders.firstOrNull() ?: return SeriesSort.Unsorted
-        return when (komgaSort.property) {
-            "metadata.titleSort" -> SeriesSort.Title
-            "created" -> SeriesSort.CreatedDate
-            "lastModified" -> SeriesSort.LastModifiedDate
-            "booksMetadata.releaseDate" -> SeriesSort.ReleaseDate
-            "booksCount" -> SeriesSort.BookCount
-            else -> SeriesSort.Unsorted
-        }
+        if (sort !is KomgaSort.KomgaSeriesSort) return SeriesSort.Unsorted
+        val order = sort.orders.firstOrNull() ?: return SeriesSort.Unsorted
+        return SeriesSort.entries.firstOrNull {
+            toKomgaSort(it, order.direction).orders.firstOrNull()?.property == order.property
+        } ?: SeriesSort.Unsorted
     }
 
     fun onSortChange(sort: SeriesSort) {

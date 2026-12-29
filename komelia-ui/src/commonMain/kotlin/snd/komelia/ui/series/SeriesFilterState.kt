@@ -32,7 +32,7 @@ import snd.komga.client.series.KomgaSeriesStatus
 data class SeriesFilter(
     val isChanged: Boolean = false,
     val searchTerm: String = "",
-    val sortOrder: SeriesSort = SeriesSort.TITLE_ASC,
+    val sortOrder: SeriesSort = SeriesSort.UPDATED_DESC,
     val readStatus: List<KomgaReadStatus> = emptyList(),
     val publicationStatus: List<KomgaSeriesStatus> = emptyList(),
 
@@ -160,13 +160,12 @@ data class SeriesFilter(
 }
 
 class SeriesFilterState(
-    defaultSort: SeriesSort,
     private val library: StateFlow<KomgaLibrary?>,
     private val referentialApi: KomgaReferentialApi,
     private val appNotifications: AppNotifications,
 ) {
 
-    private val mutableFilterState = MutableStateFlow(SeriesFilter(sortOrder = defaultSort))
+    private val mutableFilterState = MutableStateFlow(DEFAULT)
     val state = mutableFilterState.asStateFlow()
 
     var isChanged by mutableStateOf(false)
@@ -206,7 +205,7 @@ class SeriesFilterState(
     }
 
     fun applyFilter(filter: SeriesScreenFilter) {
-        mutableFilterState.value = SeriesFilter(
+        mutableFilterState.value = DEFAULT.copy(
             publicationStatus = filter.publicationStatus ?: DEFAULT.publicationStatus,
             ageRatings = filter.ageRating?.map { it.toString() } ?: DEFAULT.ageRatings,
             languages = filter.language ?: DEFAULT.languages,
@@ -407,9 +406,9 @@ class SeriesFilterState(
                 excludeGenres = DEFAULT.excludeGenres,
                 excludeTags = DEFAULT.excludeTags,
                 exclusionMode = DEFAULT.exclusionMode
-
             )
         }
+        checkIfAllDefault()
     }
 
     private fun checkIfAllDefault() {
