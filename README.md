@@ -7,7 +7,31 @@
 - F-Droid https://f-droid.org/packages/io.github.snd_r.komelia/
 - AUR package https://aur.archlinux.org/packages/komelia
 
-## Windows 本地预览（Preview.cmd）
+## 定制版版本号
+
+**`0.20.10001` 表示基于上游 `0.20.0` 的第 1 次定制修订。** Android 和 Windows 使用相同的三段式版本名。
+
+- 上游版本 `major.minor.patch` 取自 [gradle/libs.versions.toml](gradle/libs.versions.toml) 的 `app-version`，同步上游时保留该值。
+- 定制修订号 `revision` 取自 [gradle.properties](gradle.properties) 的 `komelia.revision=1`。在相同上游版本上再次发布时，只需递增修订号。
+
+构建时保留上游版本的前两段，按 `major.minor.(10000 + 100 × patch + revision)` 计算定制版版本名。
+
+| 上游版本 | 定制修订号 | 定制版版本名 |
+| --- | ---: | --- |
+| `0.20.0` | 1 | `0.20.10001` |
+| `0.20.0` | 2 | `0.20.10002` |
+| `0.20.3` | 2 | `0.20.10302` |
+| `0.21.0` | 2 | `0.21.10002` |
+
+反查时，将第三段减去 `10000`，再除以 `100`。整数商是上游补丁号，余数是定制修订号。例如 `0.20.10302` 的第三段减去 `10000` 得到 `302`，除以 `100` 得商 `3`、余数 `2`，对应上游 `0.20.3` 的第 2 次修订。
+
+### 发布前检查
+
+- 上游补丁号取 `0–99`，定制修订号取 `1–99`。同一上游版本的修订号用到 `99` 后，请先升级上游版本或调整编号方案。
+- Android 的安装版本号 `versionCode` 按 `android-versionCode × 100 + revision` 计算。上游的 `android-versionCode` 同样来自 `gradle/libs.versions.toml`。例如 `25 × 100 + 1 = 2501`，结果不得超过 `2100000000`。
+- **每次发布都要确认定制版版本名和 Android 的 `versionCode` 均高于上一版。** 如果上游只改了版本名，仍沿用原来的 `android-versionCode`，请继续递增修订号，避免安装版本号回退。
+
+## Windows 本地预览（Preview.cmd，仅适用于历史版本 0.20.0）
 
 使用 `Preview.cmd` 可以在已安装的 **Komelia 0.20.0** 上试用主页分页和最新更新排序。脚本启动时优先加载同目录的 `changes.jar`，不会覆盖安装文件。
 

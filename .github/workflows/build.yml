@@ -1,0 +1,129 @@
+name: Build APK and MSI
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['[0-9]*.[0-9]*.[0-9]*']
+
+permissions:
+  contents: read
+
+jobs:
+  runtime:
+    name: Verify upstream runtime dependencies
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends msitools
+          python3 .github/scripts/prepare-runtime.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: runtime
+          path: runtime/
+          if-no-files-found: error
+          retention-days: 1
+
+  build:
+    needs: runtime
+    name: ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: Android
+            runner: ubuntu-24.04
+            task: androidRelease
+          - target: Windows-x64
+            runner: windows-2025
+            task: desktopMsi
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check out pinned Kotlin submodules
+        run: git submodule update --init --recursive -- third_party/ChipTextField third_party/compose-sonner third_party/secret-service
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: runtime
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Check build tools
+        shell: pwsh
+        run: |
+          if ($IsWindows) {
+            if (!(Get-Command candle.exe -ErrorAction SilentlyContinue)) {
+              choco install wixtoolset --version=3.14.1 -y --no-progress
+              if ($LASTEXITCODE) { exit $LASTEXITCODE }
+              "${env:ProgramFiles(x86)}\WiX Toolset v3.14\bin" >> $env:GITHUB_PATH
+            }
+          } else {
+            & "$env:ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37' 'build-tools;37.0.0'
+          }
+      - name: Compile Komelia
+        shell: pwsh
+        run: |
+          $gradle = if ($IsWindows) { '.\gradlew.bat' } else { './gradlew' }
+          & $gradle --no-configuration-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx8g -Dfile.encoding=UTF-8' '-Pkotlin.compiler.execution.strategy=in-process' :writeBuildInfo :${{ matrix.task }}
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Get-Content build/komelia-version.properties >> $env:GITHUB_ENV
+      - name: Verify tag
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne $env:VERSION) {
+            throw "Tag must match $env:VERSION"
+          }
+          New-Item -ItemType Directory dist
+      - name: Sign and verify APK
+        if: runner.os == 'Linux'
+        env:
+          KEYSTORE: ${{ secrets.KOMELIA_KEYSTORE }}
+          STORE_PASSWORD: ${{ secrets.KOMELIA_STORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key="$RUNNER_TEMP/komelia.p12"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$KEYSTORE" | base64 --decode > "$key"
+          unset KEYSTORE
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          apk="dist/Komelia-$VERSION-Android.apk"
+          "$tools/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-key-alias komelia \
+            --ks-pass env:STORE_PASSWORD --out "$apk" komelia-app/androidApp/build/outputs/apk/release/*-unsigned.apk
+          unset STORE_PASSWORD
+          "$tools/apksigner" verify --verbose --print-certs "$apk"
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging"
+          grep -F "versionCode='$ANDROID_CODE' versionName='$VERSION'" "$RUNNER_TEMP/badging"
+          grep '^native-code:' "$RUNNER_TEMP/badging"
+          unzip -Z1 "$apk" > "$RUNNER_TEMP/apk-files"
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            grep -Fx "lib/$abi/libkomelia_vips.so" "$RUNNER_TEMP/apk-files"
+            grep -Fx "lib/$abi/libsqlitejdbc.so" "$RUNNER_TEMP/apk-files"
+          done
+          grep -E 'files/(komga|ttsu).html$' "$RUNNER_TEMP/apk-files"
+      - name: Check and collect MSI
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $packages = @(Get-ChildItem komelia-app/desktopApp/build/compose/binaries -Recurse -Filter *.msi)
+          if ($packages.Count -ne 1 -or $packages[0].Name -notlike "*$env:VERSION.msi") { throw 'Invalid MSI output' }
+          $dll = Get-ChildItem komelia-app/desktopApp/build/compose/binaries -Recurse -Filter libkomelia_vips.dll
+          if (!$dll) { throw 'Missing native runtime' }
+          Copy-Item -LiteralPath $packages[0].FullName -Destination "dist/Komelia-$env:VERSION-Windows-x64.msi"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Komelia-${{ env.VERSION }}-${{ matrix.target }}
+          path: |
+            dist/*.msi
+            dist/*.apk
+          compression-level: 0
+          if-no-files-found: error

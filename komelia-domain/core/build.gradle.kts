@@ -12,6 +12,20 @@ plugins {
 group = "io.github.snd-r.komelia.domain.core"
 version = "unspecified"
 
+val generateKomeliaVersion by tasks.registering {
+    val appVersion = rootProject.version.toString()
+    val output = layout.buildDirectory.dir("generated/komeliaVersion")
+    inputs.property("appVersion", appVersion)
+    outputs.dir(output)
+    doLast {
+        val source = output.get().file("snd/komelia/updates/KomeliaVersion.kt").asFile
+        source.parentFile.mkdirs()
+        source.writeText(
+            "package snd.komelia.updates\n\ninternal const val KOMELIA_VERSION = \"$appVersion\"\n"
+        )
+    }
+}
+
 kotlin {
     android {
         namespace = "io.github.snd_r.komelia.domain.core"
@@ -28,6 +42,7 @@ kotlin {
     compilerOptions.freeCompilerArgs.add("-Xexpect-actual-classes")
 
     sourceSets {
+        commonMain { kotlin.srcDir(generateKomeliaVersion) }
         all {
             languageSettings.optIn("kotlin.ExperimentalStdlibApi")
             languageSettings.optIn("kotlin.ExperimentalUnsignedTypes")

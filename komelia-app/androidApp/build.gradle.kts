@@ -8,7 +8,7 @@ plugins {
 }
 
 group = "io.github.snd-r.komelia"
-version = libs.versions.app.version.get()
+version = rootProject.version
 
 
 dependencies {
@@ -69,11 +69,12 @@ android {
         buildConfig = true
     }
     defaultConfig {
-        applicationId = "io.github.snd_r.komelia"
+        applicationId = "io.github.koenshen.komelia"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = libs.versions.android.versionCode.get().toInt()
-        versionName = libs.versions.app.version.get()
+        versionCode = rootProject.extra["komeliaVersionCode"] as Int
+        versionName = project.version.toString()
+        ndk.abiFilters.addAll(listOf("arm64-v8a", "armeabi-v7a", "x86_64"))
 
         val enableSelfUpdates = when (androidVariant) {
             AndroidVariant.STANDALONE -> "true"

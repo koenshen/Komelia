@@ -9,7 +9,7 @@ plugins {
 }
 
 group = "io.github.snd-r.komelia"
-version = libs.versions.app.version.get()
+version = rootProject.version
 
 kotlin {
     compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
@@ -53,9 +53,9 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Deb)
             packageName = "Komelia"
-            packageVersion = libs.versions.app.version.get()
+            packageVersion = project.version.toString()
             description = "Komga media client"
-            vendor = "Snd-R"
+            vendor = "koenshen"
             appResourcesRootDir.set(
                 project.projectDir.resolve("desktopUnpackedResources")
             )

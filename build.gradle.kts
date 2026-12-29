@@ -17,6 +17,34 @@ plugins {
     alias(libs.plugins.parcelize) apply false
 }
 
+// Keep the upstream version catalog intact when merging a new release.
+val upstreamVersion = libs.versions.app.version.get()
+val upstreamParts = upstreamVersion.split('.').map(String::toInt)
+require(upstreamParts.size == 3) { "Expected a major.minor.patch upstream version" }
+val major = upstreamParts[0]
+val minor = upstreamParts[1]
+val patch = upstreamParts[2]
+val revision = providers.gradleProperty("komelia.revision").get().toInt()
+require(major in 0..255 && minor in 0..255 && patch in 0..99 && revision in 1..99) {
+    "Unsupported upstream version $upstreamVersion or revision $revision"
+}
+version = "$major.$minor.${10000 + patch * 100 + revision}"
+val androidCode = libs.versions.android.versionCode.get().toLong() * 100 + revision
+require(androidCode in 1..2_100_000_000L) { "Invalid Android versionCode $androidCode" }
+extra["komeliaVersionCode"] = androidCode.toInt()
+
+tasks.register("writeBuildInfo") {
+    val name = project.version.toString()
+    val code = androidCode
+    val file = layout.buildDirectory.file("komelia-version.properties")
+    inputs.property("name", name)
+    inputs.property("code", code)
+    outputs.file(file)
+    doLast {
+        file.get().asFile.writeText("VERSION=$name\nANDROID_CODE=$code\n")
+    }
+}
+
 val linuxBuildDir = "$projectDir/cmake/build"
 val windowsBuildDir = "$projectDir/cmake/build-w64"
 val androidArm64BuildDir = "$projectDir/cmake/build-android-aarch64"

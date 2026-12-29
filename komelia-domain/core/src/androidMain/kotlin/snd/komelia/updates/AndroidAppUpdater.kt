@@ -15,6 +15,7 @@ import io.ktor.utils.io.*
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.io.readByteArray
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -25,17 +26,12 @@ class AndroidAppUpdater(
     private var inProgress = AtomicBoolean(false)
 
     override suspend fun getReleases(): List<AppRelease> {
-        return githubClient.getKomeliaReleases().map { it.toAppRelease() }
-    }
-
-    override suspend fun updateToLatest(): Flow<UpdateProgress>? {
-        val latest = githubClient.getKomeliaLatestRelease().toAppRelease()
-        return updateTo(latest)
+        return githubClient.getKomeliaReleases(".apk")
     }
 
     override fun updateTo(release: AppRelease): Flow<UpdateProgress>? {
-        if (!inProgress.compareAndSet(false, true)) return null
         if (release.assetUrl == null) return null
+        if (!inProgress.compareAndSet(false, true)) return null
 
         return flow {
             emit(UpdateProgress(0, 0))
@@ -55,8 +51,7 @@ class AndroidAppUpdater(
             val receiverPendingIntent = PendingIntent.getBroadcast(context, 0, receiverIntent, flags)
             session.commit(receiverPendingIntent.intentSender)
             session.close()
-            inProgress.set(false)
-        }
+        }.onCompletion { inProgress.set(false) }
     }
 
     private suspend fun FlowCollector<UpdateProgress>.streamToSession(
@@ -80,19 +75,6 @@ class AndroidAppUpdater(
             bufferedSessionStream.flush()
             session.fsync(sessionStream)
         }
-    }
-
-    private fun GithubRelease.toAppRelease(): AppRelease {
-        val asset = assets.firstOrNull { it.name.endsWith(".apk") }
-
-        return AppRelease(
-            version = AppVersion.fromString(tagName),
-            publishDate = publishedAt,
-            releaseNotesBody = body.replace("\r", ""),
-            htmlUrl = htmlUrl,
-            assetName = asset?.name,
-            assetUrl = asset?.browserDownloadUrl
-        )
     }
 }
 

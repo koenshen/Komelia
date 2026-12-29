@@ -66,7 +66,7 @@ class SettingsNavigationViewModel(
                 hasMediaErrors = true
             }
             val latestVersion = latestVersion.first()
-            newVersionIsAvailable = latestVersion != null && AppVersion.current < latestVersion
+            newVersionIsAvailable = latestVersion != null && latestVersion.isCustom && AppVersion.current < latestVersion
         }
     }
 

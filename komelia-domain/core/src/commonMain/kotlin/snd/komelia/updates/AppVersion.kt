@@ -16,8 +16,18 @@ data class AppVersion(
     val patch: Int
 ) : Comparable<AppVersion> {
 
+    // Custom builds encode 10000 + upstream patch * 100 + revision (1..99).
+    val isCustom: Boolean
+        get() = major in 0..255 && minor in 0..255 && patch in 10001..19999 && patch % 100 != 0
+
     companion object {
-        val current = AppVersion(0, 20, 0)
+        val current = fromString(KOMELIA_VERSION)
+
+        internal fun fromReleaseTag(tag: String): AppVersion? {
+            val value = tag.removePrefix("v")
+            return runCatching { fromString(value) }.getOrNull()
+                ?.takeIf { it.isCustom && it.toString() == value }
+        }
 
         fun fromString(value: String): AppVersion {
             val version = value.split(".")

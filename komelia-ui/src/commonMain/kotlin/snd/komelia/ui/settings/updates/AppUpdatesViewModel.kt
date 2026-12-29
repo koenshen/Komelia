@@ -43,7 +43,7 @@ class AppUpdatesViewModel(
             return
         }
 
-        latestVersion.value = settings.getLastCheckedReleaseVersion().first()
+        latestVersion.value = settings.getLastCheckedReleaseVersion().first()?.takeIf { it.isCustom }
         checkForUpdatesOnStartup.value = settings.getCheckForUpdatesOnStartup().first()
         lastUpdateCheck.value = settings.getLastUpdateCheckTimestamp().first()
     }
@@ -55,16 +55,14 @@ class AppUpdatesViewModel(
 
             val releases = updater.getReleases()
             this.releases.value = releases
-            if (releases.isEmpty()) return@runCatchingToNotifications
-
-            val latestRelease = releases.first()
-            latestVersion.value = latestRelease.version
+            val latest = releases.firstOrNull()?.version
+            latestVersion.value = latest
 
             val now = Clock.System.now()
             settings.putLastUpdateCheckTimestamp(now)
             lastUpdateCheck.value = now
 
-            settings.putLastCheckedReleaseVersion(latestRelease.version)
+            if (latest != null) settings.putLastCheckedReleaseVersion(latest)
 
             mutableState.value = LoadState.Success(Unit)
         }
