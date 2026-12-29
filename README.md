@@ -2,12 +2,12 @@
 
 ## 下载与构建定制版
 
-在 [Build APK and MSI](https://github.com/koenshen/Komelia/actions/workflows/build.yml) 选择 `Run workflow` 和 `main`，或推送与构建版本完全一致的数字标签（例如 `0.20.10001`）。工作流用同一个提交并行构建两端。进入成功的运行记录，在 **Artifacts** 分别下载 Android 和 Windows 压缩包并解压。
+在 [Build APK and MSI](https://github.com/koenshen/Komelia/actions/workflows/build.yml) 选择 `Run workflow` 和 `main`，或推送与构建版本完全一致的数字标签（例如 `0.20.10002`）。工作流用同一个提交并行构建两端。进入成功的运行记录，在 **Artifacts** 分别下载 Android 和 Windows 压缩包并解压。
 
 | 设备 | 安装包示例 | 安装说明 |
 | --- | --- | --- |
-| Android 平板或手机 | `Komelia-0.20.10001-Android.apk` | 支持 arm64-v8a、armeabi-v7a 和 x86_64。包名为 `io.github.koenshen.komelia`。首次安装需要重新登录，后续使用同一签名升级。 |
-| Windows x64 | `Komelia-0.20.10001-Windows-x64.msi` | 退出 Komelia，再运行安装程序。沿用原安装标识和本机数据目录。安装后从开始菜单启动，无需使用预览脚本。 |
+| Android 平板或手机 | `Komelia-0.20.10002-Android.apk` | 支持 arm64-v8a、armeabi-v7a 和 x86_64。包名为 `io.github.koenshen.komelia`。首次安装需要重新登录，后续使用同一签名升级。 |
+| Windows x64 | `Komelia-0.20.10002-Windows-x64.msi` | 退出 Komelia，再运行安装程序。沿用原安装标识和本机数据目录。安装后从开始菜单启动，无需使用预览脚本。 |
 
 应用从 [本仓库的 Releases](https://github.com/koenshen/Komelia/releases) 检查正式更新。发布时请将两个安装包放在同一个版本下，每种格式各一个。仅上传到 Actions 或保留为草稿的构建不会触发应用内更新。
 
@@ -25,10 +25,10 @@
 
 ## 定制版版本号
 
-**`0.20.10001` 表示基于上游 `0.20.0` 的第 1 次定制修订。** Android 和 Windows 使用相同的三段式版本名。
+**`0.20.10002` 表示基于上游 `0.20.0` 的第 2 次定制修订。** Android 和 Windows 使用相同的三段式版本名。
 
 - 上游版本 `major.minor.patch` 取自 [gradle/libs.versions.toml](gradle/libs.versions.toml) 的 `app-version`，同步上游时保留该值。
-- 定制修订号 `revision` 取自 [gradle.properties](gradle.properties) 的 `komelia.revision=1`。在相同上游版本上再次发布时，只需递增修订号。
+- 定制修订号 `revision` 取自 [gradle.properties](gradle.properties) 的 `komelia.revision`。在相同上游版本上再次发布时，只需递增修订号。
 
 构建时保留上游版本的前两段，按 `major.minor.(10000 + 100 × patch + revision)` 计算定制版版本名。
 
@@ -44,7 +44,7 @@
 ### 发布前检查
 
 - 上游补丁号取 `0–99`，定制修订号取 `1–99`。同一上游版本的修订号用到 `99` 后，请先升级上游版本或调整编号方案。
-- Android 的安装版本号 `versionCode` 按 `android-versionCode × 100 + revision` 计算。上游的 `android-versionCode` 同样来自 `gradle/libs.versions.toml`。例如 `25 × 100 + 1 = 2501`，结果不得超过 `2100000000`。
+- Android 的安装版本号 `versionCode` 按 `android-versionCode × 100 + revision` 计算。上游的 `android-versionCode` 同样来自 `gradle/libs.versions.toml`。例如 `25 × 100 + 2 = 2502`，结果不得超过 `2100000000`。
 - **每次发布都要确认定制版版本名和 Android 的 `versionCode` 均高于上一版。** 如果上游只改了版本名，仍沿用原来的 `android-versionCode`，请继续递增修订号，避免安装版本号回退。
 
 ## Windows 本地预览（Preview.cmd，仅适用于历史版本 0.20.0）
