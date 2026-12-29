@@ -10,6 +10,7 @@ import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.settings_image_
 import org.jetbrains.compose.resources.stringResource
 import snd.komelia.settings.model.ContinuousPageTurnMode
 import snd.komelia.settings.model.DefaultReaderMode
+import snd.komelia.settings.model.ReaderTapAction
 import snd.komelia.ui.LocalViewModelFactory
 import snd.komelia.ui.settings.SettingsScreenContainer
 
@@ -27,6 +28,10 @@ class ImageReaderSettingsScreen : Screen {
                 onDefaultReaderModeChange = vm::onDefaultReaderModeChange,
                 continuousPageTurnMode = vm.continuousPageTurnMode.collectAsState(ContinuousPageTurnMode.SCREEN).value,
                 onContinuousPageTurnModeChange = vm::onContinuousPageTurnModeChange,
+                leftTapAction = vm.leftTapAction.collectAsState(ReaderTapAction.AUTO).value,
+                onLeftTapActionChange = vm::onLeftTapActionChange,
+                rightTapAction = vm.rightTapAction.collectAsState(ReaderTapAction.AUTO).value,
+                onRightTapActionChange = vm::onRightTapActionChange,
 
                 loadThumbnailPreviews = vm.loadThumbnailsPreview.collectAsState().value,
                 onLoadThumbnailPreviewsChange = vm::onLoadThumbnailsPreviewChange,

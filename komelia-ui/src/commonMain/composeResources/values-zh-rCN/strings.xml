@@ -535,6 +535,13 @@
     <string name="settings_image_continuous_page_turn">连续阅读翻页方式</string>
     <string name="settings_image_turn_by_screen">按屏幕翻页</string>
     <string name="settings_image_turn_by_page">按漫画页翻页（自动对齐）</string>
+    <string name="settings_image_tap_title">点击翻页设置</string>
+    <string name="settings_image_tap_left">点击屏幕左侧</string>
+    <string name="settings_image_tap_right">点击屏幕右侧</string>
+    <string name="settings_image_tap_auto">自动（跟随阅读方向）</string>
+    <string name="settings_image_tap_previous">上一页</string>
+    <string name="settings_image_tap_next">下一页</string>
+    <string name="settings_image_tap_center_hint">点击屏幕中间始终可以打开或关闭阅读设置。</string>
     <string name="settings_image_volume_key_navigation">使用音量键导航</string>
     <string name="settings_image_clear_cache">清除图像缓存</string>
     <string name="settings_image_onnxruntime">ONNX Runtime</string>

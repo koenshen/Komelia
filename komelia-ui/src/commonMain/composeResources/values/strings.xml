@@ -584,6 +584,13 @@
     <string name="settings_image_continuous_page_turn">Page turns in continuous mode</string>
     <string name="settings_image_turn_by_screen">By screen</string>
     <string name="settings_image_turn_by_page">By page (snap to edge)</string>
+    <string name="settings_image_tap_title">Tap controls</string>
+    <string name="settings_image_tap_left">Tap the left side</string>
+    <string name="settings_image_tap_right">Tap the right side</string>
+    <string name="settings_image_tap_auto">Automatic (follow reading direction)</string>
+    <string name="settings_image_tap_previous">Previous page</string>
+    <string name="settings_image_tap_next">Next page</string>
+    <string name="settings_image_tap_center_hint">Tapping the center always opens or closes reader settings.</string>
     <string name="settings_image_volume_key_navigation">Volume keys navigation</string>
     <string name="settings_image_clear_cache">Clear image cache</string>
     <string name="settings_image_onnxruntime">ONNX Runtime</string>

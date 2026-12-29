@@ -20,6 +20,7 @@ import snd.komelia.settings.model.LayoutScaleType
 import snd.komelia.settings.model.PageDisplayLayout
 import snd.komelia.settings.model.PagedReadingDirection
 import snd.komelia.settings.model.ReaderFlashColor
+import snd.komelia.settings.model.ReaderTapAction
 import snd.komelia.settings.model.ReaderType
 
 class ExposedImageReaderSettingsRepository(database: Database) : ExposedRepository(database) {
@@ -34,6 +35,8 @@ class ExposedImageReaderSettingsRepository(database: Database) : ExposedReposito
                     ImageReaderSettings(
                         readerType = ReaderType.valueOf(it[ImageReaderSettingsTable.readerType]),
                         defaultReaderMode = DefaultReaderMode.valueOf(it[ImageReaderSettingsTable.defaultReaderMode]),
+                        leftTapAction = ReaderTapAction.valueOf(it[ImageReaderSettingsTable.leftTapAction]),
+                        rightTapAction = ReaderTapAction.valueOf(it[ImageReaderSettingsTable.rightTapAction]),
                         stretchToFit = it[ImageReaderSettingsTable.stretchToFit],
                         pagedScaleType = LayoutScaleType.valueOf(it[ImageReaderSettingsTable.pagedScaleType]),
                         pagedReadingDirection = PagedReadingDirection.valueOf(it[ImageReaderSettingsTable.pagedReadingDirection]),
@@ -68,6 +71,8 @@ class ExposedImageReaderSettingsRepository(database: Database) : ExposedReposito
                 it[bookId] = defaultBookId
                 it[readerType] = settings.readerType.name
                 it[defaultReaderMode] = settings.defaultReaderMode.name
+                it[leftTapAction] = settings.leftTapAction.name
+                it[rightTapAction] = settings.rightTapAction.name
                 it[stretchToFit] = settings.stretchToFit
                 it[pagedScaleType] = settings.pagedScaleType.name
                 it[pagedReadingDirection] = settings.pagedReadingDirection.name

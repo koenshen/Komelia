@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +48,8 @@ import snd.komelia.ui.common.components.LoadingMaxSizeIndicator
 import snd.komelia.ui.platform.BackPressHandler
 import snd.komelia.ui.platform.PlatformType.MOBILE
 import snd.komelia.ui.reader.image.ReaderState
+import snd.komelia.ui.reader.image.ReaderTapActions
+import snd.komelia.ui.reader.image.ReaderTapActions.Target
 import snd.komelia.ui.reader.image.ScreenScaleState
 import snd.komelia.ui.reader.image.continuous.ContinuousReaderContent
 import snd.komelia.ui.reader.image.continuous.ContinuousReaderState
@@ -98,6 +101,7 @@ fun ReaderContent(
 
     val topLevelFocus = remember { FocusRequester() }
     val volumeKeysNavigation = commonReaderState.volumeKeysNavigation.collectAsState().value
+    val tapActions by commonReaderState.tapActions.collectAsState(ReaderTapActions())
     var hasFocus by remember { mutableStateOf(false) }
 
     BackPressHandler { if (showSettingsMenu) showSettingsMenu = false else onExit() }
@@ -141,6 +145,7 @@ fun ReaderContent(
                     onShowSettingsMenuChange = { showSettingsMenu = it },
                     screenScaleState = screenScaleState,
                     pagedReaderState = pagedReaderState,
+                    tapActions = tapActions,
                     volumeKeysNavigation = volumeKeysNavigation
                 )
             }
@@ -153,6 +158,7 @@ fun ReaderContent(
                     onShowSettingsMenuChange = { showSettingsMenu = it },
                     screenScaleState = screenScaleState,
                     continuousReaderState = continuousReaderState,
+                    tapActions = tapActions,
                     volumeKeysNavigation = volumeKeysNavigation
                 )
             }
@@ -166,6 +172,7 @@ fun ReaderContent(
                     onShowSettingsMenuChange = { showSettingsMenu = it },
                     screenScaleState = screenScaleState,
                     panelsReaderState = panelsReaderState,
+                    tapActions = tapActions,
                     volumeKeysNavigation = volumeKeysNavigation
                 )
             }
@@ -202,45 +209,29 @@ fun ReaderContent(
 @Composable
 fun ReaderControlsOverlay(
     readingDirection: LayoutDirection,
-    onNexPageClick: suspend () -> Unit,
+    tapActions: ReaderTapActions,
+    onNextPageClick: suspend () -> Unit,
     onPrevPageClick: suspend () -> Unit,
     isSettingsMenuOpen: Boolean,
     onSettingsMenuToggle: () -> Unit,
-    contentAreaSize: IntSize,
     modifier: Modifier,
     content: @Composable () -> Unit,
 ) {
     val coroutineScope = rememberCoroutineScope()
-    val leftAction = {
-        if (isSettingsMenuOpen) onSettingsMenuToggle()
-        else if (readingDirection == LayoutDirection.Ltr) coroutineScope.launch { onPrevPageClick() }
-        else coroutineScope.launch { onNexPageClick() }
-    }
-    val centerAction = { onSettingsMenuToggle() }
-    val rightAction = {
-        if (isSettingsMenuOpen) onSettingsMenuToggle()
-        else if (readingDirection == LayoutDirection.Ltr) coroutineScope.launch { onNexPageClick() }
-        else coroutineScope.launch { onPrevPageClick() }
+    val onTap by rememberUpdatedState<(Float, Int) -> Unit> { x, width ->
+        when (tapActions.targetAt(x, width, readingDirection, isSettingsMenuOpen)) {
+            Target.SETTINGS -> onSettingsMenuToggle()
+            Target.PREVIOUS -> coroutineScope.launch { onPrevPageClick() }
+            Target.NEXT -> coroutineScope.launch { onNextPageClick() }
+        }
     }
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .focusable()
-            .pointerInput(
-                contentAreaSize,
-                readingDirection,
-                onSettingsMenuToggle,
-                isSettingsMenuOpen
-            ) {
-                detectTapGestures { offset ->
-                    val actionWidth = contentAreaSize.width.toFloat() / 3
-                    when (offset.x) {
-                        in 0f..<actionWidth -> leftAction()
-                        in actionWidth..actionWidth * 2 -> centerAction()
-                        else -> rightAction()
-                    }
-                }
+            .pointerInput(Unit) {
+                detectTapGestures { offset -> onTap(offset.x, size.width) }
             },
         contentAlignment = Alignment.Center
     ) {

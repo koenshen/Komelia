@@ -12,6 +12,7 @@ import snd.komelia.settings.model.LayoutScaleType
 import snd.komelia.settings.model.PageDisplayLayout
 import snd.komelia.settings.model.PagedReadingDirection
 import snd.komelia.settings.model.ReaderFlashColor
+import snd.komelia.settings.model.ReaderTapAction
 import snd.komelia.settings.model.ReaderType
 
 interface ImageReaderSettingsRepository {
@@ -20,6 +21,12 @@ interface ImageReaderSettingsRepository {
 
     fun getDefaultReaderMode(): Flow<DefaultReaderMode>
     suspend fun putDefaultReaderMode(mode: DefaultReaderMode)
+
+    fun getLeftTapAction(): Flow<ReaderTapAction>
+    suspend fun putLeftTapAction(action: ReaderTapAction)
+
+    fun getRightTapAction(): Flow<ReaderTapAction>
+    suspend fun putRightTapAction(action: ReaderTapAction)
 
     fun getStretchToFit(): Flow<Boolean>
     suspend fun putStretchToFit(stretch: Boolean)

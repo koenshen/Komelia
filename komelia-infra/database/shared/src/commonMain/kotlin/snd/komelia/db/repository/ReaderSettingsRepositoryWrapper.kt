@@ -15,6 +15,7 @@ import snd.komelia.settings.model.LayoutScaleType
 import snd.komelia.settings.model.PageDisplayLayout
 import snd.komelia.settings.model.PagedReadingDirection
 import snd.komelia.settings.model.ReaderFlashColor
+import snd.komelia.settings.model.ReaderTapAction
 import snd.komelia.settings.model.ReaderType
 
 class ReaderSettingsRepositoryWrapper(
@@ -35,6 +36,22 @@ class ReaderSettingsRepositoryWrapper(
 
     override suspend fun putDefaultReaderMode(mode: DefaultReaderMode) {
         wrapper.transform { it.copy(defaultReaderMode = mode) }
+    }
+
+    override fun getLeftTapAction(): Flow<ReaderTapAction> {
+        return wrapper.mapState { it.leftTapAction }
+    }
+
+    override suspend fun putLeftTapAction(action: ReaderTapAction) {
+        wrapper.transform { it.copy(leftTapAction = action) }
+    }
+
+    override fun getRightTapAction(): Flow<ReaderTapAction> {
+        return wrapper.mapState { it.rightTapAction }
+    }
+
+    override suspend fun putRightTapAction(action: ReaderTapAction) {
+        wrapper.transform { it.copy(rightTapAction = action) }
     }
 
     override fun getStretchToFit(): Flow<Boolean> {

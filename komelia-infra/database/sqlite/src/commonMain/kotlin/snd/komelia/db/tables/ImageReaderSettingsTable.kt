@@ -7,6 +7,8 @@ object ImageReaderSettingsTable : Table("ImageReaderSettings") {
 
     val readerType = text("reader_type")
     val defaultReaderMode = text("default_reader_mode")
+    val leftTapAction = text("left_tap_action")
+    val rightTapAction = text("right_tap_action")
     val stretchToFit = bool("stretch_to_fit")
 
     val pagedScaleType = text("paged_scale_type")

@@ -19,6 +19,7 @@ import snd.komelia.onnxruntime.OnnxRuntime
 import snd.komelia.settings.ImageReaderSettingsRepository
 import snd.komelia.settings.model.ContinuousPageTurnMode
 import snd.komelia.settings.model.DefaultReaderMode
+import snd.komelia.settings.model.ReaderTapAction
 import snd.komelia.ui.settings.imagereader.onnxruntime.OnnxRuntimeSettingsState
 import snd.komelia.updates.OnnxModelDownloader
 import snd.komelia.updates.OnnxRuntimeInstaller
@@ -50,6 +51,8 @@ class ImageReaderSettingsViewModel(
 
     val defaultReaderMode = settingsRepository.getDefaultReaderMode()
     val continuousPageTurnMode = settingsRepository.getContinuousPageTurnMode()
+    val leftTapAction = settingsRepository.getLeftTapAction()
+    val rightTapAction = settingsRepository.getRightTapAction()
     val upsamplingMode = MutableStateFlow(UpsamplingMode.NEAREST)
     val downsamplingKernel = MutableStateFlow(ReduceKernel.NEAREST)
     val linearLightDownsampling = MutableStateFlow(false)
@@ -78,6 +81,18 @@ class ImageReaderSettingsViewModel(
     fun onContinuousPageTurnModeChange(mode: ContinuousPageTurnMode) {
         appNotifications.runCatchingToNotifications(screenModelScope) {
             settingsRepository.putContinuousPageTurnMode(mode)
+        }
+    }
+
+    fun onLeftTapActionChange(action: ReaderTapAction) {
+        appNotifications.runCatchingToNotifications(screenModelScope) {
+            settingsRepository.putLeftTapAction(action)
+        }
+    }
+
+    fun onRightTapActionChange(action: ReaderTapAction) {
+        appNotifications.runCatchingToNotifications(screenModelScope) {
+            settingsRepository.putRightTapAction(action)
         }
     }
 

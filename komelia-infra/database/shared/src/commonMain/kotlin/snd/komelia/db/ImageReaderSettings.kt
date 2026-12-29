@@ -12,6 +12,7 @@ import snd.komelia.settings.model.LayoutScaleType
 import snd.komelia.settings.model.PageDisplayLayout
 import snd.komelia.settings.model.PagedReadingDirection
 import snd.komelia.settings.model.ReaderFlashColor
+import snd.komelia.settings.model.ReaderTapAction
 import snd.komelia.settings.model.ReaderType
 import snd.komelia.settings.model.ReaderType.PAGED
 
@@ -19,6 +20,8 @@ import snd.komelia.settings.model.ReaderType.PAGED
 data class ImageReaderSettings(
     val readerType: ReaderType = PAGED,
     val defaultReaderMode: DefaultReaderMode = DefaultReaderMode.AUTO,
+    val leftTapAction: ReaderTapAction = ReaderTapAction.AUTO,
+    val rightTapAction: ReaderTapAction = ReaderTapAction.AUTO,
     val stretchToFit: Boolean = true,
     val pagedScaleType: LayoutScaleType = LayoutScaleType.SCREEN,
     val pagedReadingDirection: PagedReadingDirection = PagedReadingDirection.LEFT_TO_RIGHT,

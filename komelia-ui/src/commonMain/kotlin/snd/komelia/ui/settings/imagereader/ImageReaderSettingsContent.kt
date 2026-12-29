@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -18,12 +19,20 @@ import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.settings_image_
 import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.settings_image_continuous_page_turn
 import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.settings_image_default_reader_mode
 import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.settings_image_reader_mode_auto
+import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.settings_image_tap_auto
+import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.settings_image_tap_center_hint
+import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.settings_image_tap_left
+import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.settings_image_tap_next
+import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.settings_image_tap_previous
+import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.settings_image_tap_right
+import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.settings_image_tap_title
 import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.settings_image_turn_by_page
 import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.settings_image_turn_by_screen
 import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.settings_image_volume_key_navigation
 import org.jetbrains.compose.resources.stringResource
 import snd.komelia.settings.model.ContinuousPageTurnMode
 import snd.komelia.settings.model.DefaultReaderMode
+import snd.komelia.settings.model.ReaderTapAction
 import snd.komelia.ui.LocalPlatform
 import snd.komelia.ui.common.components.DropdownChoiceMenu
 import snd.komelia.ui.common.components.LabeledEntry
@@ -39,6 +48,10 @@ fun ImageReaderSettingsContent(
     onDefaultReaderModeChange: (DefaultReaderMode) -> Unit,
     continuousPageTurnMode: ContinuousPageTurnMode,
     onContinuousPageTurnModeChange: (ContinuousPageTurnMode) -> Unit,
+    leftTapAction: ReaderTapAction,
+    onLeftTapActionChange: (ReaderTapAction) -> Unit,
+    rightTapAction: ReaderTapAction,
+    onRightTapActionChange: (ReaderTapAction) -> Unit,
 
     loadThumbnailPreviews: Boolean,
     onLoadThumbnailPreviewsChange: (Boolean) -> Unit,
@@ -77,6 +90,34 @@ fun ImageReaderSettingsContent(
             label = { Text(stringResource(Res.string.settings_image_continuous_page_turn)) },
             inputFieldModifier = Modifier.fillMaxWidth(),
         )
+
+        HorizontalDivider()
+        Text(stringResource(Res.string.settings_image_tap_title), style = MaterialTheme.typography.titleMedium)
+        val tapActions = listOf(
+            LabeledEntry(ReaderTapAction.AUTO, stringResource(Res.string.settings_image_tap_auto)),
+            LabeledEntry(ReaderTapAction.PREVIOUS, stringResource(Res.string.settings_image_tap_previous)),
+            LabeledEntry(ReaderTapAction.NEXT, stringResource(Res.string.settings_image_tap_next)),
+        )
+        DropdownChoiceMenu(
+            selectedOption = tapActions.first { it.value == leftTapAction },
+            options = tapActions,
+            onOptionChange = { onLeftTapActionChange(it.value) },
+            label = { Text(stringResource(Res.string.settings_image_tap_left)) },
+            inputFieldModifier = Modifier.fillMaxWidth(),
+        )
+        DropdownChoiceMenu(
+            selectedOption = tapActions.first { it.value == rightTapAction },
+            options = tapActions,
+            onOptionChange = { onRightTapActionChange(it.value) },
+            label = { Text(stringResource(Res.string.settings_image_tap_right)) },
+            inputFieldModifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            stringResource(Res.string.settings_image_tap_center_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        HorizontalDivider()
 
         SwitchWithLabel(
             checked = loadThumbnailPreviews,

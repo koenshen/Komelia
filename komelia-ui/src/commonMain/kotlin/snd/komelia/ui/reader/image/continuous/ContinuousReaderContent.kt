@@ -57,6 +57,7 @@ import snd.komelia.settings.model.ContinuousReadingDirection.LEFT_TO_RIGHT
 import snd.komelia.settings.model.ContinuousReadingDirection.RIGHT_TO_LEFT
 import snd.komelia.settings.model.ContinuousReadingDirection.TOP_TO_BOTTOM
 import snd.komelia.ui.reader.image.PageMetadata
+import snd.komelia.ui.reader.image.ReaderTapActions
 import snd.komelia.ui.reader.image.ScreenScaleState
 import snd.komelia.ui.reader.image.common.ContinuousReaderHelpDialog
 import snd.komelia.ui.reader.image.common.ReaderControlsOverlay
@@ -72,6 +73,7 @@ fun BoxScope.ContinuousReaderContent(
     onShowSettingsMenuChange: (Boolean) -> Unit,
     screenScaleState: ScreenScaleState,
     continuousReaderState: ContinuousReaderState,
+    tapActions: ReaderTapActions,
     volumeKeysNavigation: Boolean
 ) {
     val coroutineScope = rememberCoroutineScope()
@@ -92,7 +94,6 @@ fun BoxScope.ContinuousReaderContent(
         )
     }
 
-    val areaSize = screenScaleState.areaSize.collectAsState().value
     val keysState = remember(readingDirection, volumeKeysNavigation) {
         KeyMapState(
             readingDirection = readingDirection,
@@ -107,9 +108,9 @@ fun BoxScope.ContinuousReaderContent(
     }
     ReaderControlsOverlay(
         readingDirection = layoutDirection,
-        onNexPageClick = { coroutineScope.launch { continuousReaderState.scrollScreenForward() } },
-        onPrevPageClick = { coroutineScope.launch { continuousReaderState.scrollScreenBackward() } },
-        contentAreaSize = areaSize,
+        tapActions = tapActions,
+        onNextPageClick = continuousReaderState::scrollScreenForward,
+        onPrevPageClick = continuousReaderState::scrollScreenBackward,
         isSettingsMenuOpen = showSettingsMenu,
         onSettingsMenuToggle = { onShowSettingsMenuChange(!showSettingsMenu) },
         modifier = Modifier.onKeyEvent { event ->
