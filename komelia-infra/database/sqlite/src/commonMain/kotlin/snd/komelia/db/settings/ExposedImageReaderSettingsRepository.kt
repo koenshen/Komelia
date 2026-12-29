@@ -13,7 +13,9 @@ import snd.komelia.db.tables.ImageReaderSettingsTable
 import snd.komelia.image.ReduceKernel
 import snd.komelia.image.UpsamplingMode
 import snd.komelia.image.UpscaleMode
+import snd.komelia.settings.model.ContinuousPageTurnMode
 import snd.komelia.settings.model.ContinuousReadingDirection
+import snd.komelia.settings.model.DefaultReaderMode
 import snd.komelia.settings.model.LayoutScaleType
 import snd.komelia.settings.model.PageDisplayLayout
 import snd.komelia.settings.model.PagedReadingDirection
@@ -31,11 +33,13 @@ class ExposedImageReaderSettingsRepository(database: Database) : ExposedReposito
 
                     ImageReaderSettings(
                         readerType = ReaderType.valueOf(it[ImageReaderSettingsTable.readerType]),
+                        defaultReaderMode = DefaultReaderMode.valueOf(it[ImageReaderSettingsTable.defaultReaderMode]),
                         stretchToFit = it[ImageReaderSettingsTable.stretchToFit],
                         pagedScaleType = LayoutScaleType.valueOf(it[ImageReaderSettingsTable.pagedScaleType]),
                         pagedReadingDirection = PagedReadingDirection.valueOf(it[ImageReaderSettingsTable.pagedReadingDirection]),
                         pagedPageLayout = PageDisplayLayout.valueOf(it[ImageReaderSettingsTable.pagedPageLayout]),
                         continuousReadingDirection = ContinuousReadingDirection.valueOf(it[ImageReaderSettingsTable.continuousReadingDirection]),
+                        continuousPageTurnMode = ContinuousPageTurnMode.valueOf(it[ImageReaderSettingsTable.continuousPageTurnMode]),
                         continuousPadding = it[ImageReaderSettingsTable.continuousPadding],
                         continuousPageSpacing = it[ImageReaderSettingsTable.continuousPageSpacing],
                         cropBorders = it[ImageReaderSettingsTable.cropBorders],
@@ -63,11 +67,13 @@ class ExposedImageReaderSettingsRepository(database: Database) : ExposedReposito
             ImageReaderSettingsTable.upsert {
                 it[bookId] = defaultBookId
                 it[readerType] = settings.readerType.name
+                it[defaultReaderMode] = settings.defaultReaderMode.name
                 it[stretchToFit] = settings.stretchToFit
                 it[pagedScaleType] = settings.pagedScaleType.name
                 it[pagedReadingDirection] = settings.pagedReadingDirection.name
                 it[pagedPageLayout] = settings.pagedPageLayout.name
                 it[continuousReadingDirection] = settings.continuousReadingDirection.name
+                it[continuousPageTurnMode] = settings.continuousPageTurnMode.name
                 it[continuousPadding] = settings.continuousPadding
                 it[continuousPageSpacing] = settings.continuousPageSpacing
                 it[cropBorders] = settings.cropBorders

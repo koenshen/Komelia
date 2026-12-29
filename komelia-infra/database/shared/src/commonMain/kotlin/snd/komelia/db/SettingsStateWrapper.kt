@@ -5,11 +5,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class SettingsStateWrapper<T>(
     settings: T,
     private val saveSettings: suspend (T) -> Unit
 ) {
+    private val writeMutex = Mutex()
     private val _state: MutableStateFlow<T> = MutableStateFlow(settings)
     val state = _state.asStateFlow()
 
@@ -17,7 +20,7 @@ class SettingsStateWrapper<T>(
         return state.map(transform).distinctUntilChanged()
     }
 
-    suspend fun transform(transform: suspend (settings: T) -> T) {
+    suspend fun transform(transform: suspend (settings: T) -> T) = writeMutex.withLock {
         val transformed = transform(_state.value)
         saveSettings(transformed)
         _state.value = transformed

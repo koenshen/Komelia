@@ -579,6 +579,11 @@
     <string name="settings_epub_reader_type_ttsu_desc">Loads entire book data at once. May cause long load times or performance issues \nAdapted for use in Komelia with storage/statistics features removed</string>
     <string name="settings_epub_reader_type_ttsu_github">Project on Github</string>
     <string name="settings_image_title">Image Reader</string>
+    <string name="settings_image_default_reader_mode">Default reading mode</string>
+    <string name="settings_image_reader_mode_auto">Automatic (follow series)</string>
+    <string name="settings_image_continuous_page_turn">Page turns in continuous mode</string>
+    <string name="settings_image_turn_by_screen">By screen</string>
+    <string name="settings_image_turn_by_page">By page (snap to edge)</string>
     <string name="settings_image_volume_key_navigation">Volume keys navigation</string>
     <string name="settings_image_clear_cache">Clear image cache</string>
     <string name="settings_image_onnxruntime">ONNX Runtime</string>

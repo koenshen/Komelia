@@ -48,8 +48,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection.Ltr
 import androidx.compose.ui.unit.LayoutDirection.Rtl
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import snd.komelia.image.ReaderImageResult
+import snd.komelia.settings.model.ContinuousPageTurnMode
 import snd.komelia.settings.model.ContinuousReadingDirection.LEFT_TO_RIGHT
 import snd.komelia.settings.model.ContinuousReadingDirection.RIGHT_TO_LEFT
 import snd.komelia.settings.model.ContinuousReadingDirection.TOP_TO_BOTTOM
@@ -97,7 +100,7 @@ fun BoxScope.ContinuousReaderContent(
             scrollBy = continuousReaderState::scrollBy,
             scrollForward = { coroutineScope.launch { continuousReaderState.scrollScreenForward() } },
             scrollBackward = { coroutineScope.launch { continuousReaderState.scrollScreenBackward() } },
-            scrollToFirstPage = { coroutineScope.launch { continuousReaderState.scrollToBookPage(0) } },
+            scrollToFirstPage = { coroutineScope.launch { continuousReaderState.scrollToBookPage(1) } },
             scrollToLastPage = { coroutineScope.launch { continuousReaderState.scrollToLastPage() } },
             changeReadingDirection = continuousReaderState::onReadingDirectionChange
         )
@@ -192,7 +195,7 @@ private fun VerticalLayout(
         contentPadding = PaddingValues(start = sidePadding, end = sidePadding),
         userScrollEnabled = false,
     ) {
-        continuousPagesLayout(pageIntervals) { page ->
+        continuousPagesLayout(pageIntervals, state.pageTurnMode) { page ->
             var displaySize by remember { mutableStateOf(state.guessPageDisplaySize(page)) }
             LaunchedEffect(Unit) {
                 state.getPageDisplaySize(page).collect { displaySize = it }
@@ -231,7 +234,7 @@ private fun HorizontalLayout(
         userScrollEnabled = false,
         reverseLayout = reversed
     ) {
-        continuousPagesLayout(pageIntervals) { page ->
+        continuousPagesLayout(pageIntervals, state.pageTurnMode) { page ->
             var displaySize by remember { mutableStateOf(state.guessPageDisplaySize(page)) }
             LaunchedEffect(Unit) {
                 state.getPageDisplaySize(page).collect { displaySize = it }
@@ -243,12 +246,15 @@ private fun HorizontalLayout(
                     .fillMaxHeight()
                     .background(MaterialTheme.colorScheme.surfaceDim)
             ) {
+                val gap = state.pageSpacing.collectAsState().value.dp
+                val gapOnLeft = reversed && state.pageTurnMode == ContinuousPageTurnMode.PAGE
+                if (gapOnLeft) Spacer(Modifier.width(gap))
                 ContinuousReaderImage(
                     state = state,
                     page = page,
                     modifier = Modifier.width(with(LocalDensity.current) { width.toDp() })
                 )
-                Spacer(Modifier.width(state.pageSpacing.collectAsState().value.dp))
+                if (!gapOnLeft) Spacer(Modifier.width(gap))
             }
 
         }
@@ -259,6 +265,7 @@ private fun HorizontalLayout(
 
 private fun LazyListScope.continuousPagesLayout(
     pageIntervals: List<BookPagesInterval>,
+    pageTurnMode: ContinuousPageTurnMode,
     pageContent: @Composable (PageMetadata) -> Unit,
 ) {
     item {
@@ -301,8 +308,10 @@ private fun LazyListScope.continuousPagesLayout(
     }
 
     item {
+        // Leave enough room for the final page to reach the leading edge on wide screens.
         Box(
-            modifier = Modifier.sizeIn(minHeight = 300.dp, minWidth = 300.dp).fillMaxSize(),
+            modifier = if (pageTurnMode == ContinuousPageTurnMode.PAGE) Modifier.fillParentMaxSize()
+                else Modifier.sizeIn(minHeight = 300.dp, minWidth = 300.dp).fillMaxSize(),
             contentAlignment = Alignment.Center
         ) { Text("Reached the end of the series", style = MaterialTheme.typography.titleLarge) }
     }
@@ -310,33 +319,45 @@ private fun LazyListScope.continuousPagesLayout(
 }
 
 private suspend fun handlePageScrollEvents(state: ContinuousReaderState) {
-    var previousFistPage = state.lazyListState.layoutInfo.visibleItemsInfo
-        .first { it.key is PageMetadata }.key as PageMetadata
-    var previousLastPage = state.lazyListState.layoutInfo.visibleItemsInfo
-        .last { it.key is PageMetadata }.key as PageMetadata
+    if (state.pageTurnMode == ContinuousPageTurnMode.PAGE) {
+        // Resume at the aligned edge, not at a sliver of the following page or chapter.
+        snapshotFlow {
+            if (state.lazyListState.isScrollInProgress) return@snapshotFlow null
+            val start = state.pageViewport().start
+            state.lazyListState.layoutInfo.visibleItemsInfo
+                .firstOrNull { it.offset + it.size > start }?.key as? PageMetadata
+        }.filterNotNull().distinctUntilChangedBy { it.toPageId() }.collect { page ->
+            state.onCurrentPageChange(page)
+        }
+        return
+    }
+
+    var previousFirstPage: PageMetadata? = null
+    var previousLastPage: PageMetadata? = null
 
     snapshotFlow { state.lazyListState.layoutInfo }.collect { layout ->
-        val firstPage = layout.visibleItemsInfo.first { it.key is PageMetadata }.key as PageMetadata
+        val firstPage = layout.visibleItemsInfo.firstOrNull { it.key is PageMetadata }?.key as? PageMetadata
+            ?: return@collect
         val lastPage = layout.visibleItemsInfo.last { it.key is PageMetadata }.key as PageMetadata
+        val oldFirst = previousFirstPage
+        val oldLast = previousLastPage
+        previousFirstPage = firstPage
+        previousLastPage = lastPage
+        if (oldFirst == null || oldLast == null) return@collect
 
         when {
-            previousFistPage.bookId != firstPage.bookId -> state.onCurrentPageChange(firstPage)
-            previousLastPage.bookId != lastPage.bookId -> state.onCurrentPageChange(lastPage)
+            oldFirst.bookId != firstPage.bookId -> state.onCurrentPageChange(firstPage)
+            oldLast.bookId != lastPage.bookId -> state.onCurrentPageChange(lastPage)
 
             // scrolled back
-            previousFistPage.pageNumber > firstPage.pageNumber -> state.onCurrentPageChange(firstPage)
+            oldFirst.pageNumber > firstPage.pageNumber -> state.onCurrentPageChange(firstPage)
 
             // scrolled through more than 1 item (possible navigation jump)
-            (firstPage.pageNumber - previousFistPage.pageNumber) > 2 -> state.onCurrentPageChange(firstPage)
+            (firstPage.pageNumber - oldFirst.pageNumber) > 2 -> state.onCurrentPageChange(firstPage)
 
             // scrolled forward
-            previousLastPage.pageNumber < lastPage.pageNumber -> state.onCurrentPageChange(lastPage)
-
-            else -> return@collect
+            oldLast.pageNumber < lastPage.pageNumber -> state.onCurrentPageChange(lastPage)
         }
-
-        previousFistPage = firstPage
-        previousLastPage = lastPage
     }
 }
 

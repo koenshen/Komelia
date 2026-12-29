@@ -530,6 +530,11 @@
     <string name="settings_epub_reader_type_ttsu_desc">一次性加载整本书籍的数据。可能会导致加载时间过长或性能问题\n适合在 Komelia 中使用，删除了存储/统计功能</string>
     <string name="settings_epub_reader_type_ttsu_github">GitHub 上的项目</string>
     <string name="settings_image_title">图像阅读器</string>
+    <string name="settings_image_default_reader_mode">默认阅读模式</string>
+    <string name="settings_image_reader_mode_auto">自动（跟随系列设置）</string>
+    <string name="settings_image_continuous_page_turn">连续阅读翻页方式</string>
+    <string name="settings_image_turn_by_screen">按屏幕翻页</string>
+    <string name="settings_image_turn_by_page">按漫画页翻页（自动对齐）</string>
     <string name="settings_image_volume_key_navigation">使用音量键导航</string>
     <string name="settings_image_clear_cache">清除图像缓存</string>
     <string name="settings_image_onnxruntime">ONNX Runtime</string>

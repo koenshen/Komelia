@@ -8,7 +8,9 @@ import snd.komelia.image.ReduceKernel
 import snd.komelia.image.UpsamplingMode
 import snd.komelia.image.UpscaleMode
 import snd.komelia.settings.ImageReaderSettingsRepository
+import snd.komelia.settings.model.ContinuousPageTurnMode
 import snd.komelia.settings.model.ContinuousReadingDirection
+import snd.komelia.settings.model.DefaultReaderMode
 import snd.komelia.settings.model.LayoutScaleType
 import snd.komelia.settings.model.PageDisplayLayout
 import snd.komelia.settings.model.PagedReadingDirection
@@ -25,6 +27,14 @@ class ReaderSettingsRepositoryWrapper(
 
     override suspend fun putReaderType(type: ReaderType) {
         wrapper.transform { settings -> settings.copy(readerType = type) }
+    }
+
+    override fun getDefaultReaderMode(): Flow<DefaultReaderMode> {
+        return wrapper.mapState { it.defaultReaderMode }
+    }
+
+    override suspend fun putDefaultReaderMode(mode: DefaultReaderMode) {
+        wrapper.transform { it.copy(defaultReaderMode = mode) }
     }
 
     override fun getStretchToFit(): Flow<Boolean> {
@@ -73,6 +83,14 @@ class ReaderSettingsRepositoryWrapper(
 
     override suspend fun putContinuousReaderReadingDirection(direction: ContinuousReadingDirection) {
         wrapper.transform { it.copy(continuousReadingDirection = direction) }
+    }
+
+    override fun getContinuousPageTurnMode(): Flow<ContinuousPageTurnMode> {
+        return wrapper.mapState { it.continuousPageTurnMode }
+    }
+
+    override suspend fun putContinuousPageTurnMode(mode: ContinuousPageTurnMode) {
+        wrapper.transform { it.copy(continuousPageTurnMode = mode) }
     }
 
     override fun getContinuousReaderPadding(): Flow<Float> {

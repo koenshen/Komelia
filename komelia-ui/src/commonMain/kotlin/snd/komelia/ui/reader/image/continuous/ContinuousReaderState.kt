@@ -51,6 +51,7 @@ import snd.komelia.image.ReaderImageFactory
 import snd.komelia.image.ReaderImageResult
 import snd.komelia.komga.api.model.KomeliaBook
 import snd.komelia.settings.ImageReaderSettingsRepository
+import snd.komelia.settings.model.ContinuousPageTurnMode
 import snd.komelia.settings.model.ContinuousReadingDirection
 import snd.komelia.settings.model.ContinuousReadingDirection.LEFT_TO_RIGHT
 import snd.komelia.settings.model.ContinuousReadingDirection.RIGHT_TO_LEFT
@@ -81,6 +82,8 @@ class ContinuousReaderState(
     val lazyListState = LazyListState(0, 0)
 
     val readingDirection = MutableStateFlow(TOP_TO_BOTTOM)
+    internal var pageTurnMode = ContinuousPageTurnMode.SCREEN
+        private set
     val sidePaddingFraction = MutableStateFlow(.3f)
     val sidePaddingPx = MutableStateFlow(0)
     val pageSpacing = MutableStateFlow(0)
@@ -115,7 +118,7 @@ class ContinuousReaderState(
     private val imageDisplayFlow: MutableSharedFlow<ReaderImage> = MutableSharedFlow()
 
     suspend fun initialize() {
-
+        pageTurnMode = settingsRepository.getContinuousPageTurnMode().first()
         readingDirection.value = when (readerState.series.value?.metadata?.readingDirection) {
             KomgaReadingDirection.WEBTOON -> TOP_TO_BOTTOM
             else -> settingsRepository.getContinuousReaderReadingDirection().first()
@@ -245,6 +248,11 @@ class ContinuousReaderState(
     }
 
     suspend fun onCurrentPageChange(page: PageMetadata) {
+        if (pageTurnMode == ContinuousPageTurnMode.PAGE &&
+            page.bookId == readerState.booksState.value?.currentBook?.id &&
+            page.pageNumber == readerState.readProgressPage.value
+        ) return
+
         when (page.bookId) {
             nextBook.first()?.id -> {
                 readerState.loadNextBook()
@@ -320,20 +328,33 @@ class ContinuousReaderState(
         }
     }
 
-    suspend fun scrollScreenForward() {
-        val containerSize = screenScaleState.areaSize.value
-        when (readingDirection.value) {
-            TOP_TO_BOTTOM -> animateScrollBy(containerSize.height.toFloat())
-            LEFT_TO_RIGHT, RIGHT_TO_LEFT -> animateScrollBy(containerSize.width.toFloat())
+    suspend fun scrollScreenForward() = turnPage(forward = true)
+
+    suspend fun scrollScreenBackward() = turnPage(forward = false)
+
+    private suspend fun turnPage(forward: Boolean) {
+        val vertical = readingDirection.value == TOP_TO_BOTTOM
+        val area = screenScaleState.areaSize.value
+        val length = if (vertical) area.height else area.width
+        if (pageTurnMode == ContinuousPageTurnMode.SCREEN) {
+            animateScrollBy(if (forward) length.toFloat() else -length.toFloat())
+            return
         }
+        if (length <= 0) return
+        val gap = (pageSpacing.value * (readerState.pixelDensity.value?.density ?: 1f)).roundToInt()
+        lazyListState.turnByPage(pageViewport(), forward, gap)
     }
 
-    suspend fun scrollScreenBackward() {
-        val containerSize = screenScaleState.areaSize.value
-        when (readingDirection.value) {
-            TOP_TO_BOTTOM -> animateScrollBy(-containerSize.height.toFloat())
-            LEFT_TO_RIGHT, RIGHT_TO_LEFT -> animateScrollBy(-containerSize.width.toFloat())
-        }
+    internal fun pageViewport(): PageTurnViewport {
+        val vertical = readingDirection.value == TOP_TO_BOTTOM
+        val area = screenScaleState.areaSize.value
+        val transform = screenScaleState.transformation.value
+        return PageTurnViewport(
+            length = if (vertical) area.height else area.width,
+            scale = transform.scale,
+            translation = if (vertical) transform.offset.y else transform.offset.x,
+            reversed = readingDirection.value == RIGHT_TO_LEFT
+        )
     }
 
     private suspend fun animateScrollBy(amount: Float) {
@@ -426,6 +447,7 @@ class ContinuousReaderState(
         val firstItem = visibleItems.first()
 
         val visiblePages = visibleItems.filter { it.key is PageMetadata }.map { it.key as PageMetadata }
+        if (visiblePages.isEmpty()) return
         val visibleImages = visiblePages.associateWith { page -> imagesInUse[page.toPageId()] }
 
         val scale = screenScaleState.transformation.value.scale
@@ -564,7 +586,8 @@ class ContinuousReaderState(
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun guessPageDisplaySize(page: PageMetadata, pageSize: IntSize? = null): IntSize {
+    fun guessPageDisplaySize(page: PageMetadata): IntSize {
+        val pageSize = page.size?.takeIf { it.width > 0 && it.height > 0 }
         val cached = imageCache.get(PageId(page.bookId.value, page.pageNumber))
         var cachedImageSize: IntSize? = null
         if (cached != null && cached.isCompleted) {
@@ -669,7 +692,10 @@ class ContinuousReaderState(
 
             val interval = current[intervalIndex]
             val updatedPages = interval.pages.toMutableList()
-            updatedPages[updated.pageNumber - 1] = updated
+            // A prepended interval can contain just the last 100 pages of a book.
+            val index = updatedPages.indexOfFirst { it.pageNumber == updated.pageNumber }
+            if (index < 0) return@update current
+            updatedPages[index] = updated
 
             val updatedIntervals = current.toMutableList()
             updatedIntervals[intervalIndex] = interval.copy(pages = updatedPages)

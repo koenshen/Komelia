@@ -27,6 +27,7 @@ import snd.komelia.komga.api.KomgaSeriesApi
 import snd.komelia.komga.api.model.KomeliaBook
 import snd.komelia.komga.api.model.KomeliaSeries
 import snd.komelia.settings.ImageReaderSettingsRepository
+import snd.komelia.settings.model.DefaultReaderMode
 import snd.komelia.settings.model.ReaderFlashColor
 import snd.komelia.settings.model.ReaderType
 import snd.komelia.ui.BookSiblingsContext
@@ -42,6 +43,17 @@ import snd.komga.client.book.KomgaBookReadProgressUpdateRequest
 import snd.komga.client.common.KomgaReadingDirection
 
 typealias SpreadIndex = Int
+
+internal fun DefaultReaderMode.readerTypeFor(direction: KomgaReadingDirection?, fallback: ReaderType): ReaderType =
+    when (this) {
+        DefaultReaderMode.PAGED -> ReaderType.PAGED
+        DefaultReaderMode.CONTINUOUS -> ReaderType.CONTINUOUS
+        DefaultReaderMode.AUTO -> when (direction) {
+            KomgaReadingDirection.LEFT_TO_RIGHT, KomgaReadingDirection.RIGHT_TO_LEFT -> ReaderType.PAGED
+            KomgaReadingDirection.WEBTOON -> ReaderType.CONTINUOUS
+            KomgaReadingDirection.VERTICAL, null -> fallback
+        }
+    }
 
 class ReaderState(
     private val bookApi: KomgaBookApi,
@@ -64,6 +76,7 @@ class ReaderState(
     val booksState = MutableStateFlow<BookState?>(null)
     val series = MutableStateFlow<KomeliaSeries?>(null)
 
+    private var defaultReaderMode = DefaultReaderMode.AUTO
     val readerType = MutableStateFlow(ReaderType.PAGED)
     val imageStretchToFit = MutableStateFlow(true)
     val cropBorders = MutableStateFlow(false)
@@ -127,12 +140,11 @@ class ReaderState(
 
             val currentSeries = seriesApi.getOneSeries(newBook.seriesId)
             series.value = currentSeries
-            readerType.value = when (currentSeries.metadata.readingDirection) {
-                KomgaReadingDirection.LEFT_TO_RIGHT -> ReaderType.PAGED
-                KomgaReadingDirection.RIGHT_TO_LEFT -> ReaderType.PAGED
-                KomgaReadingDirection.WEBTOON -> ReaderType.CONTINUOUS
-                KomgaReadingDirection.VERTICAL, null -> readerSettingsRepository.getReaderType().first()
-            }
+            defaultReaderMode = readerSettingsRepository.getDefaultReaderMode().first()
+            readerType.value = defaultReaderMode.readerTypeFor(
+                currentSeries.metadata.readingDirection,
+                readerSettingsRepository.getReaderType().first()
+            )
 
             state.value = LoadState.Success(Unit)
         }.onFailure { state.value = LoadState.Error(it) }
@@ -245,7 +257,9 @@ class ReaderState(
 
     fun onReaderTypeChange(type: ReaderType) {
         this.readerType.value = type
-        stateScope.launch { readerSettingsRepository.putReaderType(type) }
+        if (defaultReaderMode == DefaultReaderMode.AUTO) {
+            stateScope.launch { readerSettingsRepository.putReaderType(type) }
+        }
     }
 
     fun onStretchToFitChange(stretch: Boolean) {

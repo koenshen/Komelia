@@ -8,6 +8,8 @@ import cafe.adriel.voyager.core.screen.Screen
 import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.Res
 import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.settings_image_title
 import org.jetbrains.compose.resources.stringResource
+import snd.komelia.settings.model.ContinuousPageTurnMode
+import snd.komelia.settings.model.DefaultReaderMode
 import snd.komelia.ui.LocalViewModelFactory
 import snd.komelia.ui.settings.SettingsScreenContainer
 
@@ -21,6 +23,11 @@ class ImageReaderSettingsScreen : Screen {
 
         SettingsScreenContainer(stringResource(Res.string.settings_image_title)) {
             ImageReaderSettingsContent(
+                defaultReaderMode = vm.defaultReaderMode.collectAsState(DefaultReaderMode.AUTO).value,
+                onDefaultReaderModeChange = vm::onDefaultReaderModeChange,
+                continuousPageTurnMode = vm.continuousPageTurnMode.collectAsState(ContinuousPageTurnMode.SCREEN).value,
+                onContinuousPageTurnModeChange = vm::onContinuousPageTurnModeChange,
+
                 loadThumbnailPreviews = vm.loadThumbnailsPreview.collectAsState().value,
                 onLoadThumbnailPreviewsChange = vm::onLoadThumbnailsPreviewChange,
                 volumeKeysNavigation = vm.volumeKeysNavigation.collectAsState().value,

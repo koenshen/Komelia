@@ -17,6 +17,8 @@ import snd.komelia.image.availableReduceKernels
 import snd.komelia.image.availableUpsamplingModes
 import snd.komelia.onnxruntime.OnnxRuntime
 import snd.komelia.settings.ImageReaderSettingsRepository
+import snd.komelia.settings.model.ContinuousPageTurnMode
+import snd.komelia.settings.model.DefaultReaderMode
 import snd.komelia.ui.settings.imagereader.onnxruntime.OnnxRuntimeSettingsState
 import snd.komelia.updates.OnnxModelDownloader
 import snd.komelia.updates.OnnxRuntimeInstaller
@@ -46,6 +48,8 @@ class ImageReaderSettingsViewModel(
         coroutineScope = screenModelScope
     )
 
+    val defaultReaderMode = settingsRepository.getDefaultReaderMode()
+    val continuousPageTurnMode = settingsRepository.getContinuousPageTurnMode()
     val upsamplingMode = MutableStateFlow(UpsamplingMode.NEAREST)
     val downsamplingKernel = MutableStateFlow(ReduceKernel.NEAREST)
     val linearLightDownsampling = MutableStateFlow(false)
@@ -63,6 +67,18 @@ class ImageReaderSettingsViewModel(
         loadThumbnailsPreview.value = settingsRepository.getLoadThumbnailPreviews().first()
         volumeKeysNavigation.value = settingsRepository.getVolumeKeysNavigation().first()
         onnxRuntimeSettingsState.initialize()
+    }
+
+    fun onDefaultReaderModeChange(mode: DefaultReaderMode) {
+        appNotifications.runCatchingToNotifications(screenModelScope) {
+            settingsRepository.putDefaultReaderMode(mode)
+        }
+    }
+
+    fun onContinuousPageTurnModeChange(mode: ContinuousPageTurnMode) {
+        appNotifications.runCatchingToNotifications(screenModelScope) {
+            settingsRepository.putContinuousPageTurnMode(mode)
+        }
     }
 
     fun onUpsamplingModeChange(mode: UpsamplingMode) {

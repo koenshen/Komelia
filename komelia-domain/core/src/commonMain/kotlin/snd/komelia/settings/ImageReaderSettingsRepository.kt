@@ -5,7 +5,9 @@ import kotlinx.coroutines.flow.Flow
 import snd.komelia.image.ReduceKernel
 import snd.komelia.image.UpsamplingMode
 import snd.komelia.image.UpscaleMode
+import snd.komelia.settings.model.ContinuousPageTurnMode
 import snd.komelia.settings.model.ContinuousReadingDirection
+import snd.komelia.settings.model.DefaultReaderMode
 import snd.komelia.settings.model.LayoutScaleType
 import snd.komelia.settings.model.PageDisplayLayout
 import snd.komelia.settings.model.PagedReadingDirection
@@ -15,6 +17,9 @@ import snd.komelia.settings.model.ReaderType
 interface ImageReaderSettingsRepository {
     fun getReaderType(): Flow<ReaderType>
     suspend fun putReaderType(type: ReaderType)
+
+    fun getDefaultReaderMode(): Flow<DefaultReaderMode>
+    suspend fun putDefaultReaderMode(mode: DefaultReaderMode)
 
     fun getStretchToFit(): Flow<Boolean>
     suspend fun putStretchToFit(stretch: Boolean)
@@ -33,6 +38,9 @@ interface ImageReaderSettingsRepository {
 
     fun getContinuousReaderReadingDirection(): Flow<ContinuousReadingDirection>
     suspend fun putContinuousReaderReadingDirection(direction: ContinuousReadingDirection)
+
+    fun getContinuousPageTurnMode(): Flow<ContinuousPageTurnMode>
+    suspend fun putContinuousPageTurnMode(mode: ContinuousPageTurnMode)
 
     fun getContinuousReaderPadding(): Flow<Float>
     suspend fun putContinuousReaderPadding(padding: Float)
