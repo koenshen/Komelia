@@ -344,6 +344,7 @@
     <string name="series_filter_sort_title_desc">Title Descending</string>
     <string name="series_filter_sort_date_added_asc">Oldest Added</string>
     <string name="series_filter_sort_date_added_desc">Recently Added</string>
+    <string name="series_filter_sort_recently_read">Recently Read</string>
     <string name="series_filter_sort_release_date_asc">Oldest Release Date</string>
     <string name="series_filter_sort_release_date_desc">Latest Release Date</string>
     <string name="series_filter_sort_updated_asc">Oldest Update</string>

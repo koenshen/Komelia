@@ -30,6 +30,7 @@ import snd.komelia.ui.common.menus.SeriesMenuActions
 import snd.komelia.ui.series.SeriesFilter
 import snd.komelia.ui.series.SeriesFilterState
 import snd.komga.client.common.KomgaPageRequest
+import snd.komga.client.common.KomgaSort
 import snd.komga.client.common.KomgaSort.KomgaSeriesSort
 import snd.komga.client.common.Page
 import snd.komga.client.library.KomgaLibrary
@@ -208,7 +209,9 @@ class LibrarySeriesTabState(
     }
 
     private fun onReadProgressChange(event: KomgaEvent.ReadProgressSeriesEvent) {
-        if (series.any { it.id == event.seriesId }) {
+        // Reading a series on another page can move it onto this page.
+        val byReadDate = filterState.state.value.sortOrder == SeriesSort.RECENTLY_READ
+        if (byReadDate || series.any { it.id == event.seriesId }) {
             reloadJobsFlow.tryEmit(Unit)
         }
     }
@@ -217,6 +220,7 @@ class LibrarySeriesTabState(
     enum class SeriesSort(val komgaSort: KomgaSeriesSort) {
         UPDATED_DESC(KomgaSeriesSort.byLastModifiedDateDesc()),
         UPDATED_ASC(KomgaSeriesSort.byLastModifiedDateAsc()),
+        RECENTLY_READ(KomgaSeriesSort(listOf(KomgaSort.Order("readDate", KomgaSort.Direction.DESC)))),
         RELEASE_DATE_DESC(KomgaSeriesSort.byReleaseDateDesc()),
         RELEASE_DATE_ASC(KomgaSeriesSort.byReleaseDateAsc()),
         TITLE_ASC(KomgaSeriesSort.byTitleAsc()),

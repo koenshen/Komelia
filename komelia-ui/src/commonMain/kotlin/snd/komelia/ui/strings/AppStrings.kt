@@ -108,6 +108,7 @@ import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.series_filter_r
 import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.series_filter_read_status_unread
 import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.series_filter_sort_date_added_asc
 import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.series_filter_sort_date_added_desc
+import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.series_filter_sort_recently_read
 import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.series_filter_sort_release_date_asc
 import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.series_filter_sort_release_date_desc
 import io.github.snd_r.komelia.ui.komelia_ui.generated.resources.series_filter_sort_title_asc
@@ -262,6 +263,7 @@ data object AppStrings {
             LibrarySeriesTabState.SeriesSort.TITLE_DESC -> Res.string.series_filter_sort_title_desc
             LibrarySeriesTabState.SeriesSort.DATE_ADDED_ASC -> Res.string.series_filter_sort_date_added_asc
             LibrarySeriesTabState.SeriesSort.DATE_ADDED_DESC -> Res.string.series_filter_sort_date_added_desc
+            LibrarySeriesTabState.SeriesSort.RECENTLY_READ -> Res.string.series_filter_sort_recently_read
             LibrarySeriesTabState.SeriesSort.RELEASE_DATE_ASC -> Res.string.series_filter_sort_release_date_asc
             LibrarySeriesTabState.SeriesSort.RELEASE_DATE_DESC -> Res.string.series_filter_sort_release_date_desc
             LibrarySeriesTabState.SeriesSort.UPDATED_DESC -> Res.string.series_filter_sort_updated_desc
